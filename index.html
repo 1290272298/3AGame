@@ -1,1 +1,116 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#050a12"><title>NEON FRONTIER | 3AGame</title><link rel="stylesheet" href="./css/style.css"></head><body><main id="game"><canvas id="view"></canvas><div class="vignette"></div><header><div class="brand"><b>N</b> NEON FRONTIER <small>TACTICAL SIMULATION // 2049</small></div><div class="mission">OPERATION <strong>GLASS HARBOR</strong><small>SECTOR 07 · NIGHTFALL</small></div><div class="status">● SYSTEM ONLINE</div></header><section class="objective"><small>PRIMARY OBJECTIVE</small><b>清除街区内的敌方无人机</b><span id="count">威胁目标：0 / 5</span></section><div class="crosshair"><i></i><i></i><i></i><i></i></div><div id="hit" class="hit">✕</div><div id="damage" class="damage"></div><section class="health"><small>VITALS <b id="hp">100</b></small><div class="bar"><i id="hpbar"></i></div><span id="coords">POSITION 000 · 000</span></section><section class="ammo"><b>VX-9</b><small>ENERGY RIFLE</small><strong id="bullets">30</strong><span>/ 120</span><em>[ R ] RELOAD</em></section><div id="toast"></div><div id="overlay"><div class="panel"><small class="eyebrow">OFFLINE BUILD · THREE.JS r180</small><h1>NEON<br><em>FRONTIER</em></h1><label>GLASS HARBOR // TACTICAL FPS</label><p>夜幕笼罩着失控的未来都市。进入街区，清除敌方无人机，恢复区域控制权。</p><div class="keys"><span><b>W A S D</b> 移动</span><span><b>MOUSE</b> 视角 / 射击</span><span><b>SHIFT</b> 冲刺</span><span><b>SPACE</b> 跳跃</span><span><b>R</b> 换弹</span><span><b>ESC</b> 暂停</span></div><button id="start">进入战区 <b>→</b></button><footer>无需联网 · JavaScript 与 3D 引擎均从本地加载</footer></div></div><div id="mobile"><div id="stick"></div><button id="fire">FIRE</button></div><script type="module" src="./js/main.js"></script></main></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#05080e">
+  <meta name="description" content="NEON FRONTIER — offline tactical first-person simulation.">
+  <title>NEON FRONTIER — GLASS HARBOR</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <main id="game" aria-label="NEON FRONTIER tactical simulation">
+    <canvas id="view" aria-label="3D game view"></canvas>
+    <div class="scene-grain" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="scanlines" aria-hidden="true"></div>
+
+    <!-- 战斗 HUD：顶部任务识别与系统状态 -->
+    <header class="topbar">
+      <div class="brand-lockup">
+        <div class="brand-mark">N<span>F</span></div>
+        <div class="brand-copy">
+          <strong>NEON FRONTIER</strong>
+          <small>TACTICAL SYSTEMS <i>///</i> 2049</small>
+        </div>
+      </div>
+      <div class="mission-ident">
+        <span class="micro-label">ACTIVE OPERATION</span>
+        <strong>GLASS HARBOR</strong>
+        <small>SECTOR 07 <b>·</b> NIGHTFALL</small>
+      </div>
+      <div class="system-state"><i></i><span>COMBAT LINK</span><strong>ONLINE</strong></div>
+    </header>
+
+    <!-- 左上：任务目标与进度 -->
+    <section class="objective hud-panel" aria-label="任务目标">
+      <div class="panel-heading"><span class="signal-dot"></span> MISSION DIRECTIVE <span class="panel-index">01 / 03</span></div>
+      <div class="objective-main">
+        <span class="objective-number">01</span>
+        <div><small>PRIMARY OBJECTIVE</small><strong>肃清敌方无人机</strong></div>
+      </div>
+      <div class="objective-progress">
+        <span id="count">THREATS NEUTRALIZED <b>0 / 5</b></span>
+        <div class="progress-track"><i id="objectivebar"></i></div>
+      </div>
+    </section>
+
+    <!-- 中央：动态准星与命中反馈 -->
+    <div class="target-reticle" aria-hidden="true">
+      <i class="reticle-top"></i><i class="reticle-right"></i>
+      <i class="reticle-bottom"></i><i class="reticle-left"></i>
+      <b></b>
+    </div>
+    <div id="hit" class="hit-confirm" aria-hidden="true">×</div>
+
+    <!-- 右上：战场辅助信息 -->
+    <aside class="telemetry hud-panel">
+      <div class="panel-heading">FIELD TELEMETRY <span class="live-tag">LIVE</span></div>
+      <div class="telemetry-row"><span>DEPLOYMENT</span><b>GLASS HARBOR</b></div>
+      <div class="telemetry-row"><span>THREAT LEVEL</span><b class="warning-text">ELEVATED</b></div>
+      <div class="telemetry-row"><span>NETWORK</span><b class="cyan-text">LOCAL / OFFLINE</b></div>
+      <div class="telemetry-coordinates"><span>POSITION</span><b id="coords">000 · 000</b></div>
+    </aside>
+
+    <!-- 左下：生命值 -->
+    <section class="vitals hud-panel">
+      <div class="panel-heading">OPERATOR STATUS <span class="panel-index">V-01</span></div>
+      <div class="vitals-reading"><span>VITALITY</span><strong id="hp">100</strong><small>%</small></div>
+      <div class="vitals-track"><i id="hpbar"></i></div>
+      <div class="vitals-foot"><span><i></i> BIOMETRIC STABLE</span><b>ARMOR <em>ACTIVE</em></b></div>
+    </section>
+
+    <!-- 右下：武器与弹药 -->
+    <section class="weapon hud-panel">
+      <div class="weapon-top"><div><small>PRIMARY WEAPON</small><strong>VX-09 <span>PHOTON</span></strong></div><div class="weapon-icon">╱╲<br>╲╱</div></div>
+      <div class="weapon-ammo"><strong id="bullets">30</strong><span>/ 120</span><small>ENERGY CELLS</small></div>
+      <div class="weapon-foot"><span>R <b>RELOAD</b></span><i>● ● ● ●</i></div>
+    </section>
+
+    <div id="toast" class="combat-toast" role="status"></div>
+    <div id="damage" class="damage-flash" aria-hidden="true"></div>
+
+    <!-- 启动 / 暂停 / 任务完成界面 -->
+    <div id="overlay" class="intro-overlay">
+      <div class="intro-backdrop"></div>
+      <div class="intro-panel">
+        <div class="intro-topline"><span><i></i> SECURE CONNECTION ESTABLISHED</span><span>BUILD 2049.07</span></div>
+        <div class="intro-kicker">TACTICAL RESPONSE UNIT <b>／</b> FIELD BRIEFING</div>
+        <h1>NEON<br><em>FRONTIER</em></h1>
+        <div class="intro-subtitle"><span></span> OPERATION GLASS HARBOR <span></span></div>
+        <p class="intro-description">城市防御网络已失控。进入第 07 区，定位并肃清所有敌对无人机，重新建立区域控制。</p>
+        <div class="briefing-grid">
+          <div class="briefing-item"><small>MISSION AREA</small><strong>GLASS HARBOR</strong><span>URBAN / NIGHT</span></div>
+          <div class="briefing-item"><small>HOSTILE UNITS</small><strong>05 <span>DRONES</span></strong><span>TRACKING ACTIVE</span></div>
+          <div class="briefing-item"><small>SUPPORT</small><strong>NONE</strong><span>SOLO DEPLOYMENT</span></div>
+        </div>
+        <div class="controls-title">操作指南 <span>COMBAT CONTROLS</span></div>
+        <div class="controls-grid">
+          <span><b>W A S D</b>移动</span><span><b>MOUSE</b>瞄准 / 射击</span>
+          <span><b>SHIFT</b>冲刺</span><span><b>SPACE</b>跳跃</span>
+          <span><b>R</b>装填</span><span><b>ESC</b>暂停</span>
+        </div>
+        <button id="start" class="deploy-button"><span>开始任务</span><b>INITIATE DEPLOYMENT</b><i>↗</i></button>
+        <div class="intro-footer"><span>LOCAL BUILD <b>·</b> NO NETWORK REQUIRED</span><span>NEON FRONTIER <b>©</b> 2049</span></div>
+      </div>
+    </div>
+
+    <!-- 移动设备触控：虚拟摇杆与开火键 -->
+    <div id="mobile" class="mobile-controls">
+      <div class="joystick-wrap"><span class="joystick-label">MOVE</span><div id="stick" aria-label="移动摇杆"></div></div>
+      <button id="fire" aria-label="开火">FIRE <span>●</span></button>
+    </div>
+  </main>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
