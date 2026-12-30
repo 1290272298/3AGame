@@ -1,22 +1,22 @@
 import * as THREE from "../vendor/three.module.js";
 
 /* ==========================================================================
-   NEON FRONTIER — GAMEPLAY SCRIPT
-   Module map:
-   01. DOM references and renderer
-   02. Scene, lighting and materials
-   03. Environment generation
-   04. First-person weapon
-   05. Enemy units
-   06. Player state and HUD
-   07. Input, deployment and reload
-   08. Shooting and hit detection
-   09. Mobile controls and resize
-   10. Main update / render loop
+   NEON FRONTIER — 游戏逻辑总览
+   功能模块索引：
+   01. 页面节点与渲染器
+   02. 3D 场景、灯光与材质
+   03. 城市环境生成
+   04. 第一人称武器模型
+   05. 敌方无人机
+   06. 玩家状态与界面数据
+   07. 开始游戏、输入与换弹
+   08. 射击与命中判定
+   09. 移动端操作与屏幕适配
+   10. 游戏更新与画面渲染循环
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
-   01 — DOM references and renderer
+   01 — 页面节点与 WebGL 渲染器
    -------------------------------------------------------------------------- */
 const $ = (selector) => document.querySelector(selector);
 const canvas = $("#view");
@@ -36,7 +36,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
 
 /* --------------------------------------------------------------------------
-   02 — Scene, camera, lighting and reusable materials
+   02 — 3D 场景、相机、灯光和通用材质
    -------------------------------------------------------------------------- */
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x071522);
@@ -51,7 +51,7 @@ const camera = new THREE.PerspectiveCamera(
 camera.position.set(0, 1.7, 12);
 scene.add(camera);
 
-// Ambient sky light and directional moonlight establish the night palette.
+// 环境光与月光共同建立夜间场景的基础照明。
 scene.add(new THREE.HemisphereLight(0x8bb8dc, 0x17202a, 1.45));
 
 const moon = new THREE.DirectionalLight(0x9bc9ff, 2.2);
@@ -83,7 +83,7 @@ const M = {
   ground: mat(0x111c27),
 };
 
-// Shared geometry helper for the city blocks and architectural details.
+// 通用建筑生成函数：统一创建场景中的方块几何体。
 function createBox(width, height, depth, material, x, y, z) {
   const mesh = new THREE.Mesh(
     new THREE.BoxGeometry(width, height, depth),
@@ -98,7 +98,7 @@ function createBox(width, height, depth, material, x, y, z) {
 }
 
 /* --------------------------------------------------------------------------
-   03 — Procedural environment: street, buildings and street lights
+   03 — 程序化环境：道路、建筑和路灯
    -------------------------------------------------------------------------- */
 const floor = new THREE.Mesh(
   new THREE.PlaneGeometry(260, 260),
@@ -115,7 +115,7 @@ for (const x of [-5.5, 5.5]) {
   createBox(0.12, 0.025, 150, M.amber, x, 0.02, -35);
 }
 
-// Fixed seed keeps the city layout consistent between launches.
+// 固定随机种子，确保每次启动时城市建筑布局一致。
 let seed = 2049;
 const random = () => {
   seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -202,7 +202,7 @@ for (let index = 0; index < 30; index++) {
 }
 
 /* --------------------------------------------------------------------------
-   04 — First-person energy rifle
+   04 — 第一人称能量步枪模型
    -------------------------------------------------------------------------- */
 const gun = new THREE.Group();
 camera.add(gun);
@@ -232,7 +232,7 @@ createGunBox(0.09, 0.06, 0.42, M.cyan, 0.34, -0.17, -0.77);
 createGunBox(0.13, 0.28, 0.16, M.dark, 0.34, -0.48, -0.55);
 
 /* --------------------------------------------------------------------------
-   05 — Enemy drone creation and runtime data
+   05 — 敌方无人机生成与运行数据
    -------------------------------------------------------------------------- */
 const enemies = [];
 const enemyGeometry = new THREE.IcosahedronGeometry(0.72, 1);
@@ -291,7 +291,7 @@ compassTape.innerHTML = Array.from({ length: 145 }, (_, index) => {
 }).join("");
 
 /* --------------------------------------------------------------------------
-   06 — Player state, raycaster and HUD synchronization
+   06 — 玩家状态、射线检测与 HUD 同步
    -------------------------------------------------------------------------- */
 const raycaster = new THREE.Raycaster();
 const keys = {};
@@ -308,7 +308,7 @@ let onGround = true;
 let touchX = 0;
 let touchY = 0;
 
-// Keep all visible HUD values synchronized in one place.
+// 集中更新 HUD，避免生命值、弹药和任务进度显示不同步。
 function updateHud() {
   const eliminated = enemies.filter((enemy) => !enemy.alive).length;
   $("#hp").textContent = health;
@@ -338,7 +338,7 @@ function updateHud() {
     "translateX(calc(-720px - " + heading * 2 + "px))";
 }
 
-// Short-lived combat feedback message.
+// 显示短暂的战斗提示，并在计时结束后自动隐藏。
 let toastTimer;
 function showToast(message) {
   const toastElement = $("#toast");
@@ -370,7 +370,7 @@ function addKillFeed(message) {
 }
 
 /* --------------------------------------------------------------------------
-   07 — Deployment, pointer lock, keyboard and reload
+   07 — 进入战区、鼠标锁定、键盘与换弹
    -------------------------------------------------------------------------- */
 function startGame() {
   active = true;
@@ -387,7 +387,7 @@ function startGame() {
 
 $("#start").addEventListener("click", startGame);
 
-// ESC releases pointer lock; return to the briefing screen.
+// 按 ESC 释放鼠标锁定，并返回任务简报界面。
 document.addEventListener("pointerlockchange", () => {
   if (document.pointerLockElement !== canvas && active) {
     active = false;
@@ -396,7 +396,7 @@ document.addEventListener("pointerlockchange", () => {
   }
 });
 
-// Mouse movement controls first-person camera orientation.
+// 鼠标移动控制第一人称相机的水平和垂直视角。
 document.addEventListener("mousemove", (event) => {
   if (document.pointerLockElement !== canvas) return;
 
@@ -408,7 +408,7 @@ document.addEventListener("mousemove", (event) => {
   camera.rotation.set(pitch, yaw, 0, "YXZ");
 });
 
-// Keyboard state is read by the frame loop.
+// 这里只记录按键状态，实际移动在游戏主循环中处理。
 addEventListener("keydown", (event) => {
   keys[event.code] = true;
 
@@ -424,7 +424,7 @@ addEventListener("keyup", (event) => {
   keys[event.code] = false;
 });
 
-// Reload restores the magazine after a short animation delay.
+// 等待换弹时间结束后恢复弹匣容量。
 function reloadWeapon() {
   if (reloading || ammo === 30) return;
 
@@ -439,7 +439,7 @@ function reloadWeapon() {
 }
 
 /* --------------------------------------------------------------------------
-   08 — Shooting, raycast hit detection and mission completion
+   08 — 射击、射线命中检测与任务完成
    -------------------------------------------------------------------------- */
 function shoot() {
   if (!active || fireCooldown > 0 || reloading) return;
@@ -458,7 +458,7 @@ function shoot() {
     gun.position.z = 0;
   }, 55);
 
-  // Cast from the center of the screen and test living enemy drones.
+  // 从屏幕中心发射射线，只检测仍然存活的敌方无人机。
   raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
   const livingDrones = enemies.filter((enemy) => enemy.alive);
   const intersections = raycaster.intersectObjects(
@@ -512,7 +512,7 @@ function shoot() {
   updateHud();
 }
 
-// Desktop click: acquire pointer lock first, then fire.
+// 桌面端首次点击先获取鼠标锁定，之后点击用于射击。
 canvas.addEventListener("click", () => {
   if (!active) {
     startGame();
@@ -546,7 +546,7 @@ $("#jump").addEventListener("pointerdown", (event) => {
 });
 
 /* --------------------------------------------------------------------------
-   09 — Mobile virtual joystick and responsive canvas sizing
+   09 — 手机虚拟摇杆与画布尺寸适配
    -------------------------------------------------------------------------- */
 const stick = $("#stick");
 let touchIdentifier = null;
@@ -588,7 +588,7 @@ function resetJoystick() {
 stick.addEventListener("touchend", resetJoystick);
 stick.addEventListener("touchcancel", resetJoystick);
 
-// Update camera projection and renderer resolution after a viewport change.
+// 窗口尺寸变化时同步更新相机投影和渲染分辨率。
 addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
@@ -597,7 +597,7 @@ addEventListener("resize", () => {
 });
 
 /* --------------------------------------------------------------------------
-   10 — Main gameplay loop: movement, drone AI, damage and rendering
+   10 — 主循环：移动、无人机 AI、受伤反馈与渲染
    -------------------------------------------------------------------------- */
 const clock = new THREE.Clock();
 
@@ -616,7 +616,7 @@ function updatePlayer(deltaTime) {
     camera.position.add(movement.normalize().multiplyScalar(sprintMultiplier * deltaTime));
   }
 
-  // Basic jump physics and ground collision.
+  // 简易跳跃物理：施加重力，并在落地时重置垂直速度。
   verticalVelocity -= 15 * deltaTime;
   camera.position.y += verticalVelocity * deltaTime;
 
@@ -626,7 +626,7 @@ function updatePlayer(deltaTime) {
     onGround = true;
   }
 
-  // Keep the player inside the playable street corridor.
+  // 限制玩家活动范围，避免走出当前可玩道路区域。
   camera.position.x = Math.max(-6, Math.min(6, camera.position.x));
   camera.position.z = Math.max(-108, Math.min(16, camera.position.z));
 }
@@ -674,7 +674,7 @@ function updateEnemies(deltaTime) {
     enemy.group.position.y = 1.5 + Math.sin(enemy.phase * 2) * 0.2;
     enemy.group.rotation.y += deltaTime * 0.65;
 
-    // Drones slowly approach the player when within detection range.
+    // 玩家进入侦测范围后，无人机开始缓慢靠近。
     const dx = camera.position.x - enemy.group.position.x;
     const dz = camera.position.z - enemy.group.position.z;
     const distance = Math.hypot(dx, dz);
@@ -684,7 +684,7 @@ function updateEnemies(deltaTime) {
       enemy.group.position.z += (dz / distance) * enemy.speed * deltaTime * 0.45;
     }
 
-    // Close-range contact applies periodic player damage.
+    // 敌人进入近距离后，按概率周期性造成伤害。
     if (distance < 5 && Math.random() < deltaTime * 0.22) {
       health = Math.max(0, health - 5);
       $("#damage").classList.add("flash");
@@ -717,7 +717,7 @@ function gameLoop() {
     updateEnemies(deltaTime);
     updateWorldMarkers();
 
-    // Subtle idle weapon movement keeps the view from feeling static.
+    // 轻微的武器上下浮动，避免第一人称画面过于静止。
     gun.position.y = Math.sin(performance.now() * 0.006) * 0.008;
     updateHud();
   }
