@@ -1,7 +1,7 @@
 /* ==========================================================================
-   NEON FRONTIER — FIELD INTERFACE
-   Design direction: cinematic military instrumentation, not web dashboard.
-   Palette: soot / bone / steel / signal amber. HUD stays close to the world.
+   NEON FRONTIER — 战场界面样式
+   设计方向：电影化军事仪表界面，不采用网页仪表盘式卡片布局。
+   配色：煤黑、骨白、钢灰、信号橙。HUD 尽量融入 3D 世界。
    ========================================================================== */
 
 :root {
@@ -43,7 +43,7 @@ button { font: inherit; }
 #game { position: fixed; inset: 0; overflow: hidden; isolation: isolate; background: var(--ink); }
 #view { position: absolute; inset: 0; display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
 
-/* 01 — Filmic atmosphere: subtle texture, vignette and cinematic bars. */
+/* 01 — 电影氛围：颗粒纹理、暗角与宽银幕遮幅。 */
 .film-grain, .vignette, .letterbox {
   position: absolute;
   z-index: 2;
@@ -64,7 +64,7 @@ button { font: inherit; }
 .letterbox-top { top: 0; }
 .letterbox-bottom { bottom: 0; }
 
-/* 02 — HUD base. No large opaque cards: typography and fine rules do the work. */
+/* 02 — HUD 基础：减少大面积卡片，主要依靠文字层级和细线组织信息。 */
 .hud {
   position: absolute;
   z-index: 5;
@@ -129,7 +129,7 @@ button { font: inherit; }
 .objective-sector { margin-top: 10px; color: rgba(232,228,218,.42); font: 8px var(--font-mono); letter-spacing: .18em; }
 .objective-sector b { color: var(--signal); font-weight: 400; padding: 0 4px; }
 
-/* 03 — Heading tape: fixed scale with a moving centre readout. */
+/* 03 — 动态罗盘：刻度带随玩家朝向移动，中心指针保持固定。 */
 .compass {
   position: absolute;
   top: calc(27px + var(--safe-top));
@@ -192,7 +192,7 @@ button { font: inherit; }
 }
 .compass-readout b { color: var(--signal-hot); font-weight: 500; }
 
-/* 04 — Reticle and hit confirmation. */
+/* 04 — 准星与命中反馈。 */
 .crosshair {
   position: absolute;
   top: 50%;
@@ -231,7 +231,7 @@ button { font: inherit; }
 .hit-marker i:nth-child(3) { bottom: 1px; left: 5px; transform: rotate(45deg); }
 .hit-marker i:nth-child(4) { right: 5px; bottom: 1px; transform: rotate(-45deg); }
 
-/* 05 — Directional damage indicator and red screen-edge feedback. */
+/* 05 — 受击方向指示与屏幕边缘红色反馈。 */
 .damage-direction {
   position: absolute;
   top: 50%;
@@ -255,7 +255,7 @@ button { font: inherit; }
 }
 .damage-flash.flash { box-shadow: inset 0 0 100px 18px rgba(200,35,25,.34); }
 
-/* 06 — World-space target markers, projected from 3D enemy positions. */
+/* 06 — 世界空间目标标记：把 3D 敌人位置投影到屏幕上。 */
 .world-markers { position: absolute; inset: 0; }
 .world-marker {
   position: absolute;
@@ -281,7 +281,7 @@ button { font: inherit; }
 .world-marker.offscreen { opacity: .65; }
 .world-marker.offscreen i { width: 7px; height: 7px; }
 
-/* 07 — Kill feed, radio subtitles and transient mission callouts. */
+/* 07 — 击杀记录、无线电字幕与任务提示。 */
 .kill-feed {
   position: absolute;
   top: 31%;
@@ -345,7 +345,7 @@ button { font: inherit; }
   line-height: 1.5;
 }
 
-/* 08 — Minimal health and ammunition instrumentation. */
+/* 08 — 极简生命值与弹药仪表。 */
 .health-readout {
   position: absolute;
   bottom: calc(26px + var(--safe-bottom));
@@ -387,7 +387,7 @@ button { font: inherit; }
 .weapon-name { color: var(--bone-dim); font: 600 10px var(--font-mono); letter-spacing: .2em; }
 .weapon-name b { margin-left: 7px; color: var(--steel); font-size: 8px; font-weight: 400; }
 
-/* 09 — Cinematic title / pause / completion menu. */
+/* 09 — 电影化标题、暂停与任务完成菜单。 */
 .menu-overlay {
   position: absolute;
   z-index: 20;
@@ -462,7 +462,7 @@ button { font: inherit; }
 .menu-footer { display: flex; justify-content: space-between; gap: 15px; max-width: 460px; margin-top: 16px; color: rgba(232,228,218,.4); font: 7px var(--font-mono); letter-spacing: .13em; }
 .menu-footer b { color: var(--signal); font-weight: 400; }
 
-/* 10 — Touch controls: translucent physical controls, safe-area aware. */
+/* 10 — 移动端触控：半透明实体按键，并适配手机安全区域。 */
 .touch-controls { display: none; position: absolute; z-index: 12; inset: 0; pointer-events: none; }
 .touch-stick-wrap { position: absolute; bottom: calc(25px + var(--safe-bottom)); left: calc(22px + var(--safe-left)); pointer-events: auto; }
 .touch-stick-wrap > span { display: block; margin: 0 0 6px 4px; color: rgba(232,228,218,.5); font: 8px var(--font-mono); letter-spacing: .2em; }
@@ -493,7 +493,7 @@ button { font: inherit; }
 .touch-small { width: 58px; height: 58px; }
 .touch-fire { grid-column: 3; grid-row: 2; width: 82px; height: 82px; border-color: var(--signal); color: var(--signal-hot); font-size: 12px; }
 
-/* 11 — Responsive layout and reduced-motion support. */
+/* 11 — 响应式布局与减少动态效果设置。 */
 @media (max-width: 760px) {
   .letterbox { height: 12px; }
   .objective { top: calc(30px + var(--safe-top)); width: min(230px, 58vw); }
