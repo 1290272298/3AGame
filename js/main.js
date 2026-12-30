@@ -299,19 +299,30 @@ let touchY = 0;
 
 // Keep all visible HUD values synchronized in one place.
 function updateHud() {
+  const eliminated = enemies.filter((enemy) => !enemy.alive).length;
   $("#hp").textContent = health;
-  $("#hpbar").style.width = health + "%";
   $("#bullets").textContent = ammo;
+  $("#count").textContent = eliminated + " / " + enemies.length;
 
-  const count = $("#count");
-  count.innerHTML = "THREATS NEUTRALIZED <b>" + enemies.filter((enemy) => !enemy.alive).length + " / 5</b>";
-  $("#objectivebar").style.width =
-    (enemies.filter((enemy) => !enemy.alive).length / enemies.length) * 100 + "%";
+  $("#healthSegments").querySelectorAll("i").forEach((segment, index) => {
+    segment.classList.toggle("off", index >= Math.ceil(health / 10));
+  });
+  $(".health-readout").classList.toggle("critical", health <= 30);
 
-  $("#coords").textContent =
-    String(Math.round(camera.position.x)).padStart(3, "0") +
-    " · " +
-    String(Math.abs(Math.round(camera.position.z))).padStart(3, "0");
+  $("#objectivePips").querySelectorAll("i").forEach((pip, index) => {
+    pip.classList.toggle("done", index < eliminated);
+  });
+
+  $("#ammoReadout").classList.toggle("low", ammo <= 8);
+  $("#ammoCue").classList.toggle("show", ammo <= 8);
+  $("#ammoCue").classList.toggle("urgent", ammo <= 3);
+
+  $("#ammoPips").innerHTML = Array.from({ length: 30 }, (_, index) =>
+    '<i class="' + (index >= ammo ? "off" : "") + '"></i>',
+  ).join("");
+
+  const heading = ((THREE.MathUtils.radToDeg(yaw) % 360) + 360) % 360;
+  $("#heading").textContent = String(Math.round(heading)).padStart(3, "0") + "°";
 }
 
 // Short-lived combat feedback message.
@@ -324,7 +335,25 @@ function showToast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     toastElement.classList.remove("show");
-  }, 1400);
+  }, 1800);
+}
+
+let radioTimer;
+function showRadio(message, speaker = "COMMAND") {
+  $("#radioCaption b").textContent = speaker;
+  $("#radioText").textContent = message;
+  $("#radioCaption").classList.add("show");
+  clearTimeout(radioTimer);
+  radioTimer = setTimeout(() => $("#radioCaption").classList.remove("show"), 3200);
+}
+
+function addKillFeed(message) {
+  const feed = $("#killFeed");
+  const line = document.createElement("div");
+  line.innerHTML = '<b>HOSTILE</b> ' + message + ' <em>CONFIRMED</em>';
+  feed.prepend(line);
+  while (feed.children.length > 3) feed.lastElementChild.remove();
+  setTimeout(() => line.remove(), 5200);
 }
 
 /* --------------------------------------------------------------------------
@@ -333,12 +362,14 @@ function showToast(message) {
 function startGame() {
   active = true;
   $("#overlay").classList.add("hide");
+  $("#hud").classList.add("active");
 
   if (innerWidth > 760) {
     canvas.requestPointerLock?.();
   }
 
-  showToast("区域已接入 · 开始行动");
+  showToast("进入第 07 区 · 开始行动");
+  showRadio("你已抵达港区外环。清除所有敌对单位。");
 }
 
 $("#start").addEventListener("click", startGame);
@@ -439,17 +470,23 @@ function shoot() {
         target.group.visible = false;
 
         const eliminated = enemies.filter((enemy) => !enemy.alive).length;
+        addKillFeed("UNIT " + String(eliminated).padStart(2, "0"));
         showToast(
           eliminated === enemies.length
             ? "区域肃清 · 任务完成"
-            : "目标已摧毁",
+            : "敌方单位已清除",
+        );
+        showRadio(
+          eliminated === enemies.length
+            ? "区域内未检测到敌对信号。任务完成。"
+            : "目标已确认摧毁。继续搜索剩余单位。",
         );
 
         if (eliminated === enemies.length) {
           active = false;
           $("#overlay").classList.remove("hide");
-          $(".intro-kicker").textContent = "MISSION COMPLETE";
-          $(".intro-panel h1").innerHTML = "AREA<br><em>SECURED</em>";
+          $(".menu-kicker").textContent = "MISSION COMPLETE";
+          $(".menu-content h1").innerHTML = "AREA<br><em>SECURED</em>";
           $("#start").querySelector("span").textContent = "再次部署";
           $("#start").querySelector("b").textContent = "REDEPLOY";
         }
@@ -478,6 +515,19 @@ canvas.addEventListener("click", () => {
 $("#fire").addEventListener("pointerdown", (event) => {
   event.preventDefault();
   shoot();
+});
+
+$("#reload").addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  reloadWeapon();
+});
+
+$("#jump").addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  if (onGround && active) {
+    verticalVelocity = 6.2;
+    onGround = false;
+  }
 });
 
 /* --------------------------------------------------------------------------
@@ -566,6 +616,41 @@ function updatePlayer(deltaTime) {
   camera.position.z = Math.max(-108, Math.min(16, camera.position.z));
 }
 
+function updateWorldMarkers() {
+  const markerLayer = $("#worldMarkers");
+  if (markerLayer.children.length !== enemies.length) {
+    markerLayer.innerHTML = enemies.map((_, index) =>
+      '<div class="world-marker" data-enemy="' + index + '"><i></i><b>HOSTILE</b><span></span></div>',
+    ).join("");
+  }
+
+  const markers = markerLayer.querySelectorAll(".world-marker");
+  const viewWidth = innerWidth;
+  const viewHeight = innerHeight;
+
+  enemies.forEach((enemy, index) => {
+    const marker = markers[index];
+    if (!enemy.alive) {
+      marker.style.display = "none";
+      return;
+    }
+
+    marker.style.display = "block";
+    const projected = enemy.group.position.clone().project(camera);
+    const x = (projected.x * 0.5 + 0.5) * viewWidth;
+    const y = (-projected.y * 0.5 + 0.5) * viewHeight;
+    const visible = projected.z > -1 && projected.z < 1 &&
+      x > 30 && x < viewWidth - 30 && y > 70 && y < viewHeight - 70;
+
+    marker.classList.toggle("dim", !visible);
+    marker.classList.toggle("offscreen", !visible);
+    marker.style.left = Math.max(28, Math.min(viewWidth - 28, x)) + "px";
+    marker.style.top = Math.max(75, Math.min(viewHeight - 75, y)) + "px";
+    marker.querySelector("span").textContent =
+      Math.round(camera.position.distanceTo(enemy.group.position)) + " M";
+  });
+}
+
 function updateEnemies(deltaTime) {
   for (const enemy of enemies) {
     if (!enemy.alive) continue;
@@ -588,11 +673,19 @@ function updateEnemies(deltaTime) {
     if (distance < 5 && Math.random() < deltaTime * 0.22) {
       health = Math.max(0, health - 5);
       $("#damage").classList.add("flash");
-      setTimeout(() => $("#damage").classList.remove("flash"), 120);
+      $("#damageDirection").classList.add("show");
+      $("#damageDirection").style.transform =
+        "translate(-50%, -50%) rotate(" +
+        (Math.atan2(dx, dz) * 180 / Math.PI) + "deg)";
+      setTimeout(() => {
+        $("#damage").classList.remove("flash");
+        $("#damageDirection").classList.remove("show");
+      }, 260);
 
       if (health === 0) {
         active = false;
         showToast("生命值耗尽");
+        showRadio("生命体征丢失。任务中止。");
       }
     }
   }
@@ -607,6 +700,7 @@ function gameLoop() {
   if (active) {
     updatePlayer(deltaTime);
     updateEnemies(deltaTime);
+    updateWorldMarkers();
 
     // Subtle idle weapon movement keeps the view from feeling static.
     gun.position.y = Math.sin(performance.now() * 0.006) * 0.008;
