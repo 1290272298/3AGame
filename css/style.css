@@ -152,7 +152,7 @@ button { font: inherit; }
   position: absolute;
   top: 0;
   left: 50%;
-  width: 1440px;
+  width: 2880px;
   height: 21px;
   overflow: visible;
   color: var(--bone-dim);
