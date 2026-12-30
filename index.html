@@ -2,113 +2,110 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#05080e">
-  <meta name="description" content="NEON FRONTIER — offline tactical first-person simulation.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0d0f">
+  <meta name="description" content="NEON FRONTIER — an offline first-person tactical game.">
   <title>NEON FRONTIER — GLASS HARBOR</title>
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body>
-  <main id="game" aria-label="NEON FRONTIER tactical simulation">
+  <main id="game">
     <canvas id="view" aria-label="3D game view"></canvas>
-    <div class="scene-grain" aria-hidden="true"></div>
+
+    <!-- Filmic frame: subtle grain, edge falloff and letterbox bars. -->
+    <div class="film-grain" aria-hidden="true"></div>
     <div class="vignette" aria-hidden="true"></div>
-    <div class="scanlines" aria-hidden="true"></div>
+    <div class="letterbox letterbox-top" aria-hidden="true"></div>
+    <div class="letterbox letterbox-bottom" aria-hidden="true"></div>
 
-    <!-- 战斗 HUD：顶部任务识别与系统状态 -->
-    <header class="topbar">
-      <div class="brand-lockup">
-        <div class="brand-mark">N<span>F</span></div>
-        <div class="brand-copy">
-          <strong>NEON FRONTIER</strong>
-          <small>TACTICAL SYSTEMS <i>///</i> 2049</small>
+    <!-- Dynamic combat HUD. Most elements float directly over the world. -->
+    <section class="hud" id="hud" aria-label="Combat interface">
+      <div class="compass" aria-label="Heading">
+        <div class="compass-tape" id="compassTape">
+          <span>W</span><i></i><i></i><b>285</b><i></i><i></i><span>NW</span><i></i><i></i><b>315</b><i></i><i></i><span>N</span><i></i><i></i><b>045</b><i></i><i></i><span>NE</span><i></i><i></i><b>075</b><i></i><i></i><span>E</span>
         </div>
+        <i class="compass-needle"></i>
+        <div class="compass-readout"><span>HEADING</span><b id="heading">000°</b></div>
       </div>
-      <div class="mission-ident">
-        <span class="micro-label">ACTIVE OPERATION</span>
-        <strong>GLASS HARBOR</strong>
-        <small>SECTOR 07 <b>·</b> NIGHTFALL</small>
-      </div>
-      <div class="system-state"><i></i><span>COMBAT LINK</span><strong>ONLINE</strong></div>
-    </header>
 
-    <!-- 左上：任务目标与进度 -->
-    <section class="objective hud-panel" aria-label="任务目标">
-      <div class="panel-heading"><span class="signal-dot"></span> MISSION DIRECTIVE <span class="panel-index">01 / 03</span></div>
-      <div class="objective-main">
-        <span class="objective-number">01</span>
-        <div><small>PRIMARY OBJECTIVE</small><strong>肃清敌方无人机</strong></div>
+      <!-- Objective tracker: no card, only a restrained signal stripe. -->
+      <section class="objective">
+        <div class="hud-kicker"><i></i> OPERATION / GLASS HARBOR</div>
+        <h2>肃清敌方无人机</h2>
+        <div class="objective-status"><span>HOSTILES NEUTRALIZED</span><b id="count">0 / 5</b></div>
+        <div class="objective-pips" id="objectivePips" aria-label="Objective progress">
+          <i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <div class="objective-sector">SECTOR 07 <b>—</b> NIGHTFALL</div>
+      </section>
+
+      <!-- Crosshair and hit marker. -->
+      <div class="crosshair" aria-hidden="true"><i class="c-top"></i><i class="c-right"></i><i class="c-bottom"></i><i class="c-left"></i><b></b></div>
+      <div id="hit" class="hit-marker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+      <!-- Directional damage indicator; rotated toward the incoming threat. -->
+      <div class="damage-direction" id="damageDirection" aria-hidden="true">
+        <svg viewBox="0 0 300 300"><path d="M150 14 A136 136 0 0 1 286 150" /><path d="M150 24 L150 7 M274 150 L293 150" /></svg>
       </div>
-      <div class="objective-progress">
-        <span id="count">THREATS NEUTRALIZED <b>0 / 5</b></span>
-        <div class="progress-track"><i id="objectivebar"></i></div>
-      </div>
+      <div id="damage" class="damage-flash" aria-hidden="true"></div>
+
+      <!-- Projected world-space target markers are positioned by main.js. -->
+      <div class="world-markers" id="worldMarkers" aria-hidden="true"></div>
+
+      <!-- Combat notifications and radio-style mission callouts. -->
+      <div class="kill-feed" id="killFeed" aria-live="polite"></div>
+      <div id="toast" class="combat-message" role="status"></div>
+      <div class="radio-caption" id="radioCaption"><b>COMMAND</b><span id="radioText"></span></div>
+
+      <!-- Health and ammunition are deliberately large and low-profile. -->
+      <section class="health-readout">
+        <div class="hud-kicker">OPERATOR / VITALS</div>
+        <div class="health-number"><strong id="hp">100</strong><span>HEALTH</span></div>
+        <div class="health-segments" id="healthSegments">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+      </section>
+
+      <section class="ammo-readout" id="ammoReadout">
+        <div class="ammo-cue" id="ammoCue">RELOAD REQUIRED</div>
+        <div class="ammo-number"><strong id="bullets">30</strong><span>/ 120</span></div>
+        <div class="ammo-pips" id="ammoPips"></div>
+        <div class="weapon-name">VX-09 <b>ENERGY RIFLE</b></div>
+      </section>
     </section>
 
-    <!-- 中央：动态准星与命中反馈 -->
-    <div class="target-reticle" aria-hidden="true">
-      <i class="reticle-top"></i><i class="reticle-right"></i>
-      <i class="reticle-bottom"></i><i class="reticle-left"></i>
-      <b></b>
-    </div>
-    <div id="hit" class="hit-confirm" aria-hidden="true">×</div>
-
-    <!-- 右上：战场辅助信息 -->
-    <aside class="telemetry hud-panel">
-      <div class="panel-heading">FIELD TELEMETRY <span class="live-tag">LIVE</span></div>
-      <div class="telemetry-row"><span>DEPLOYMENT</span><b>GLASS HARBOR</b></div>
-      <div class="telemetry-row"><span>THREAT LEVEL</span><b class="warning-text">ELEVATED</b></div>
-      <div class="telemetry-row"><span>NETWORK</span><b class="cyan-text">LOCAL / OFFLINE</b></div>
-      <div class="telemetry-coordinates"><span>POSITION</span><b id="coords">000 · 000</b></div>
-    </aside>
-
-    <!-- 左下：生命值 -->
-    <section class="vitals hud-panel">
-      <div class="panel-heading">OPERATOR STATUS <span class="panel-index">V-01</span></div>
-      <div class="vitals-reading"><span>VITALITY</span><strong id="hp">100</strong><small>%</small></div>
-      <div class="vitals-track"><i id="hpbar"></i></div>
-      <div class="vitals-foot"><span><i></i> BIOMETRIC STABLE</span><b>ARMOR <em>ACTIVE</em></b></div>
-    </section>
-
-    <!-- 右下：武器与弹药 -->
-    <section class="weapon hud-panel">
-      <div class="weapon-top"><div><small>PRIMARY WEAPON</small><strong>VX-09 <span>PHOTON</span></strong></div><div class="weapon-icon">╱╲<br>╲╱</div></div>
-      <div class="weapon-ammo"><strong id="bullets">30</strong><span>/ 120</span><small>ENERGY CELLS</small></div>
-      <div class="weapon-foot"><span>R <b>RELOAD</b></span><i>● ● ● ●</i></div>
-    </section>
-
-    <div id="toast" class="combat-toast" role="status"></div>
-    <div id="damage" class="damage-flash" aria-hidden="true"></div>
-
-    <!-- 启动 / 暂停 / 任务完成界面 -->
-    <div id="overlay" class="intro-overlay">
-      <div class="intro-backdrop"></div>
-      <div class="intro-panel">
-        <div class="intro-topline"><span><i></i> SECURE CONNECTION ESTABLISHED</span><span>BUILD 2049.07</span></div>
-        <div class="intro-kicker">TACTICAL RESPONSE UNIT <b>／</b> FIELD BRIEFING</div>
+    <!-- Title / pause / completion overlay: cinematic left-side scrim. -->
+    <div id="overlay" class="menu-overlay">
+      <div class="menu-scrim"></div>
+      <div class="menu-content">
+        <div class="menu-topline"><span><i></i> OFFLINE TACTICAL SIMULATION</span><span>NF / 2049.07</span></div>
+        <div class="menu-kicker">FIELD COMMAND <b>／</b> OPERATION GLASS HARBOR</div>
         <h1>NEON<br><em>FRONTIER</em></h1>
-        <div class="intro-subtitle"><span></span> OPERATION GLASS HARBOR <span></span></div>
-        <p class="intro-description">城市防御网络已失控。进入第 07 区，定位并肃清所有敌对无人机，重新建立区域控制。</p>
-        <div class="briefing-grid">
-          <div class="briefing-item"><small>MISSION AREA</small><strong>GLASS HARBOR</strong><span>URBAN / NIGHT</span></div>
-          <div class="briefing-item"><small>HOSTILE UNITS</small><strong>05 <span>DRONES</span></strong><span>TRACKING ACTIVE</span></div>
-          <div class="briefing-item"><small>SUPPORT</small><strong>NONE</strong><span>SOLO DEPLOYMENT</span></div>
+        <div class="menu-rule"><span></span> SECTOR 07 — NIGHTFALL</div>
+        <p class="menu-description">防御网络已失控。进入港区外环，肃清全部敌方无人机，重新夺回区域控制权。</p>
+        <div class="mission-facts">
+          <div><small>MISSION</small><strong>GLASS HARBOR</strong></div>
+          <div><small>HOSTILES</small><strong>05 <i>DRONES</i></strong></div>
+          <div><small>SUPPORT</small><strong>NONE</strong></div>
         </div>
-        <div class="controls-title">操作指南 <span>COMBAT CONTROLS</span></div>
-        <div class="controls-grid">
-          <span><b>W A S D</b>移动</span><span><b>MOUSE</b>瞄准 / 射击</span>
-          <span><b>SHIFT</b>冲刺</span><span><b>SPACE</b>跳跃</span>
-          <span><b>R</b>装填</span><span><b>ESC</b>暂停</span>
+        <div class="menu-controls">
+          <span><b>W A S D</b> MOVE</span><span><b>MOUSE</b> AIM / FIRE</span>
+          <span><b>SHIFT</b> SPRINT</span><span><b>SPACE</b> JUMP</span>
+          <span><b>R</b> RELOAD</span><span><b>ESC</b> PAUSE</span>
         </div>
-        <button id="start" class="deploy-button"><span>开始任务</span><b>INITIATE DEPLOYMENT</b><i>↗</i></button>
-        <div class="intro-footer"><span>LOCAL BUILD <b>·</b> NO NETWORK REQUIRED</span><span>NEON FRONTIER <b>©</b> 2049</span></div>
+        <button id="start" class="deploy-button"><span>进入战区</span><b>DEPLOY TO SECTOR 07</b><i>↗</i></button>
+        <div class="menu-footer"><span>LOCAL BUILD <b>·</b> NO NETWORK REQUIRED</span><span>NEON FRONTIER</span></div>
       </div>
     </div>
 
-    <!-- 移动设备触控：虚拟摇杆与开火键 -->
-    <div id="mobile" class="mobile-controls">
-      <div class="joystick-wrap"><span class="joystick-label">MOVE</span><div id="stick" aria-label="移动摇杆"></div></div>
-      <button id="fire" aria-label="开火">FIRE <span>●</span></button>
+    <!-- Touch interface: thumb controls remain clear of the HUD. -->
+    <div id="mobile" class="touch-controls">
+      <div class="touch-stick-wrap"><span>MOVE</span><div id="stick"></div></div>
+      <div class="touch-actions">
+        <button id="jump" class="touch-button touch-small">JUMP</button>
+        <button id="reload" class="touch-button touch-small">RELOAD</button>
+        <button id="fire" class="touch-button touch-fire">FIRE</button>
+      </div>
     </div>
   </main>
   <script type="module" src="./js/main.js"></script>
