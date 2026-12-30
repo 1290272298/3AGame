@@ -281,7 +281,7 @@ for (let index = 0; index < 5; index++) {
 
 /* Build a repeating 360-degree heading tape. The tape moves beneath a fixed needle. */
 const compassTape = $("#compassTape");
-compassTape.innerHTML = Array.from({ length: 73 }, (_, index) => {
+compassTape.innerHTML = Array.from({ length: 145 }, (_, index) => {
   const degree = index * 5;
   const x = degree * 2;
   const cardinal = { 0: "N", 90: "E", 180: "S", 270: "W", 360: "N" }[degree];
