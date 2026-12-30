@@ -279,6 +279,17 @@ for (let index = 0; index < 5; index++) {
   });
 }
 
+/* Build a repeating 360-degree heading tape. The tape moves beneath a fixed needle. */
+const compassTape = $("#compassTape");
+compassTape.innerHTML = Array.from({ length: 73 }, (_, index) => {
+  const degree = index * 5;
+  const x = degree * 2;
+  const cardinal = { 0: "N", 90: "E", 180: "S", 270: "W", 360: "N" }[degree];
+  if (cardinal) return '<span style="left:' + x + 'px">' + cardinal + '</span>';
+  if (degree % 30 === 0) return '<b style="left:' + x + 'px">' + String(degree).padStart(3, "0") + '</b>';
+  return '<i class="' + (degree % 10 === 0 ? "major" : "") + '" style="left:' + x + 'px"></i>';
+}).join("");
+
 /* --------------------------------------------------------------------------
    06 — Player state, raycaster and HUD synchronization
    -------------------------------------------------------------------------- */
@@ -323,6 +334,8 @@ function updateHud() {
 
   const heading = ((THREE.MathUtils.radToDeg(yaw) % 360) + 360) % 360;
   $("#heading").textContent = String(Math.round(heading)).padStart(3, "0") + "°";
+  $("#compassTape").style.transform =
+    "translateX(calc(-720px - " + heading * 2 + "px))";
 }
 
 // Short-lived combat feedback message.
@@ -378,6 +391,7 @@ $("#start").addEventListener("click", startGame);
 document.addEventListener("pointerlockchange", () => {
   if (document.pointerLockElement !== canvas && active) {
     active = false;
+    $("#hud").classList.remove("active");
     $("#overlay").classList.remove("hide");
   }
 });
@@ -484,6 +498,7 @@ function shoot() {
 
         if (eliminated === enemies.length) {
           active = false;
+          $("#hud").classList.remove("active");
           $("#overlay").classList.remove("hide");
           $(".menu-kicker").textContent = "MISSION COMPLETE";
           $(".menu-content h1").innerHTML = "AREA<br><em>SECURED</em>";
